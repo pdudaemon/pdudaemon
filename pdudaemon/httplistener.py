@@ -17,6 +17,7 @@
 #  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
 #  MA 02110-1301, USA.
 
+import hmac
 import urllib.parse as urlparse
 import logging
 import pdudaemon.listener as listener
@@ -43,7 +44,11 @@ class HTTPListener:
 
     async def start(self):
         logger.info("Starting the HTTP server")
-        self.apprunner = web.AppRunner(self.app)
+        # the aiohttp access log would show a password given in the query string
+        if self.settings.get("password"):
+            self.apprunner = web.AppRunner(self.app, access_log=None)
+        else:
+            self.apprunner = web.AppRunner(self.app)
         await self.apprunner.setup()
         listen_host = self.settings["hostname"]
         listen_port = self.settings.get("port", 16421)
@@ -56,10 +61,24 @@ class HTTPListener:
             await self.apprunner.cleanup()
         self.apprunner = None
 
+    def authorized(self, request, data):
+        password = self.settings.get("password")
+        if not password:
+            return True
+        given = data.get("password", [""])[0]
+        auth = request.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            given = auth[len("Bearer "):]
+        return hmac.compare_digest(given.encode(), password.encode())
+
     async def handle(self, request):
-        logger.info("Handling HTTP request from %s: %s", request.remote, request.path_qs)
         data = urlparse.parse_qs(urlparse.urlparse(request.path_qs).query)
         path = urlparse.urlparse(request.path_qs).path
+        query = urlparse.urlencode({k: v for k, v in data.items() if k != "password"}, doseq=True)
+        logger.info("Handling HTTP request from %s: %s?%s", request.remote, path, query)
+        if not self.authorized(request, data):
+            logger.warning("Rejected HTTP request from %s: missing or wrong password", request.remote)
+            return web.Response(status=401, text="Unauthorized\n", headers={"WWW-Authenticate": "Bearer"})
         res = await self.insert_request(data, path)
         if res:
             return web.Response(status=200, text="OK - accepted request\n")

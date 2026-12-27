@@ -19,6 +19,7 @@
 #  MA 02110-1301, USA.
 
 import optparse
+import os
 
 def do_tcp_request(options):
     import socket
@@ -55,8 +56,11 @@ def do_http_request(options):
 
     if options.pdudelay:
         request += "&delay=%s" % options.pdudelay
+    headers = {}
+    if options.password:
+        headers["Authorization"] = "Bearer %s" % options.password
     try:
-        reply = requests.get(request)
+        reply = requests.get(request, headers=headers)
     except Exception:
         print ("Error sending command, wrong daemon hostname?")
         exit(1)
@@ -89,6 +93,11 @@ if __name__ == '__main__':
     parser.add_option("--delay", dest="pdudelay", action="store", type="int",
                       help="Delay before command runs, or between off/on "
                            "when rebooting (ex: 5)")
+    parser.add_option("--password", dest="password", action="store",
+                      type="string",
+                      default=os.environ.get("PDUDAEMON_PASSWORD"),
+                      help="PDUDaemon password, HTTP only "
+                           "(default: $PDUDAEMON_PASSWORD)")
     (options, args) = parser.parse_args()
     if not options.pdudaemonhostname \
             or not options.pduhostname \
@@ -98,6 +107,10 @@ if __name__ == '__main__':
         exit(1)
     if options.pducommand not in commands:
         print("Unknown pdu command: %s" % options.pducommand)
+        exit(1)
+
+    if options.password and not options.use_http:
+        print("A password can only be sent with --http")
         exit(1)
 
     if options.use_http:

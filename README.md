@@ -7,6 +7,13 @@ PDUDaemon is licensed under GPL 2.0 or any later version.
 Most PDUs have a very low power microprocessor, or low quality software, which cannot handle multiple requests at the same time. This quickly becomes an issue in environments that use power control frequently, such as board farms, and gets worse on PDUs that have a large number of controllable ports.
 #### Standardising
 Every PDU manufacturer has a different way of controlling their PDUs. Though many support SNMP, there's still no single simple way to communicate with all PDUs if you have a mix of brands.
+## Security
+PDUDaemon does not aim to be secure. Unless a password is set, anyone who can reach its
+listener can control every configured PDU, and drivers such as `localcmdline` run commands
+on the host. The optional password (see below) is a simple shared secret sent over plain
+HTTP, not real protection. Never expose PDUDaemon to the internet. It is up to the users and
+lab admins to run it on a trusted, secured network, for example by listening on localhost or
+firewalling the listener port to the hosts that need it.
 ## Supported devices list
 APC, Devantech and ACME are well supported, however there is no official list yet. The [strategies.py](https://github.com/pdudaemon/pdudaemon/blob/main/pdudaemon/drivers/strategies.py) file is a good place to see all the current drivers.
 ## Installing
@@ -90,7 +97,7 @@ It is also worth checking out the [share](https://github.com/pdudaemon/pdudaemon
 ## Making a power control request
 - **HTTP**
 The daemon can accept requests over plain HTTP. The port is configurable, but defaults to 16421
-There is no encryption or authentication, consider yourself warned.
+There is no encryption, consider yourself warned.
 To enable, change the 'listener' setting in the 'daemon' section of the config file to 'http'. This will break 'pduclient' requests.
 An HTTP request URL has the following syntax:
 
@@ -115,9 +122,29 @@ An HTTP request URL has the following syntax:
   $ curl "http://localhost:16421/power/control/reboot?hostname=192.168.10.2&port=1&delay=10"
   ```
 
+  ***Password***
+
+  Set `password` in the `daemon` section of the config file to refuse any request that doesn't give it:
+  ```json
+  "daemon": {
+      "hostname": "0.0.0.0",
+      "listener": "http",
+      "password": "change-me"
+  }
+  ```
+  Requests then pass the password in an `Authorization: Bearer` header, or as a `password` parameter in the query string:
+  ```
+  $ curl -H "Authorization: Bearer change-me" "http://localhost:16421/power/control/on?hostname=192.168.10.2&port=1"
+  $ curl "http://localhost:16421/power/control/on?hostname=192.168.10.2&port=1&password=change-me"
+  ```
+  Prefer the header: query strings tend to end up in shell history, proxy and web server logs.
+  `pduclient --http` takes `--password`, or reads it from `$PDUDAEMON_PASSWORD`.
+  While a password is set, TCP requests are always refused.
+
   ***Return Codes***
 
     - HTTP 200 - Request Accepted
+    - HTTP 401 - Missing or wrong password
     - HTTP 503 - Invalid Request, Request not accepted
 
 - **TCP (legacy pduclient)**
