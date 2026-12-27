@@ -52,6 +52,9 @@ class TCPListener:
         self.server = None
 
     async def insert_request(self, data):
+        if self.settings.get("password"):
+            logger.error("TCP requests are refused when a password is set, use the HTTP listener")
+            return False
         args = listener.parse_tcp(data)
         if args:
             return await listener.process_request(args, self.config, self.daemon)
