@@ -19,6 +19,7 @@
 
 import asyncio
 import logging
+import re
 logger = logging.getLogger('pdud.listener')
 
 
@@ -76,6 +77,9 @@ async def process_request(args, config, daemon):
             args.delay = 5
         else:
             args.delay = 0
+    if args.port is not None and not re.fullmatch(r"[A-Za-z0-9_.:-]+", str(args.port)):
+        logger.error("Invalid port: %r", args.port)
+        return False
     if args.alias:
         if args.hostname or args.port:
             logger.error("Trying to use and alias and also a hostname/port")
