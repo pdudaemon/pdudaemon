@@ -7,6 +7,12 @@ PDUDaemon is licensed under GPL 2.0 or any later version.
 Most PDUs have a very low power microprocessor, or low quality software, which cannot handle multiple requests at the same time. This quickly becomes an issue in environments that use power control frequently, such as board farms, and gets worse on PDUs that have a large number of controllable ports.
 #### Standardising
 Every PDU manufacturer has a different way of controlling their PDUs. Though many support SNMP, there's still no single simple way to communicate with all PDUs if you have a mix of brands.
+## Security
+PDUDaemon has no authentication and does not aim to be secure. Anyone who can reach its
+listener can control every configured PDU, and drivers such as `localcmdline` run commands
+on the host. Never expose PDUDaemon to the internet. It is up to the users and lab admins to
+run it on a trusted, secured network, for example by listening on localhost or firewalling
+the listener port to the hosts that need it.
 ## Supported devices list
 APC, Devantech and ACME are well supported, however there is no official list yet. The [strategies.py](https://github.com/pdudaemon/pdudaemon/blob/main/pdudaemon/drivers/strategies.py) file is a good place to see all the current drivers.
 ## Installing
