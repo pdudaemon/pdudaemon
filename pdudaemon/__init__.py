@@ -95,7 +95,8 @@ class PDUDaemon:
         logger.info("Starting the listener")
         listener = options.listener or settings['daemon'].get('listener', 'http')
         if listener != 'http':
-            logger.warning("The %s listener is no longer supported, using http", listener)
+            logger.error("Unsupported listener '%s', only 'http' is supported (the tcp listener has been removed)", listener)
+            sys.exit(1)
         self.listener = HTTPListener(settings, self)
 
     async def start(self):

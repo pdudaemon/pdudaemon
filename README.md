@@ -91,6 +91,7 @@ It is also worth checking out the [share](https://github.com/pdudaemon/pdudaemon
 - **HTTP**
 The daemon accepts requests over plain HTTP. The port is configurable, but defaults to 16421
 There is no encryption or authentication, consider yourself warned.
+The TCP listener has been removed. pdudaemon refuses to start if the `listener` setting is anything other than `http`, so remove it or set it to `http`.
 An HTTP request URL has the following syntax:
 
   ```http://<pdudaemon-hostname>:<pdudaemon-port>/power/control/<command>?<query-string>```
