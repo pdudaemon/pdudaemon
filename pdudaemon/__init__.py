@@ -172,7 +172,7 @@ async def main_async():
                 logging.error("Alias requested but not found")
                 sys.exit(1)
             options.drivehostname = settings["aliases"][options.alias]["hostname"]
-            options.driveport = settings["aliases"][options.alias]["port"]
+            options.driveport = alias_settings.get("port")
 
         # Check that the requested PDU has config
         config = settings["pdus"].get(options.drivehostname, False)
