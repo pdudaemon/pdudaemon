@@ -26,7 +26,7 @@
 
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver, FailedRequestException
+from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, REQUEST_TIMEOUT
 import requests
 log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 
@@ -35,6 +35,7 @@ class TasmotaBase(PDUDriver):
     port_count = None  # type: int
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = settings.get("ip", hostname)
         self.username = settings.get("username")
         self.password = settings.get("password")
@@ -56,7 +57,7 @@ class TasmotaBase(PDUDriver):
 
         url = "http://{}/cm".format(self.hostname)
         log.debug("HTTP GET: {}".format(url))
-        r = requests.get(url, params)
+        r = requests.get(url, params, timeout=self.timeout)
 
         # check response
         response = r.json()

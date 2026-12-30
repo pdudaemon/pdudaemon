@@ -19,7 +19,7 @@
 
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver, FailedRequestException
+from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, REQUEST_TIMEOUT
 import requests
 from requests.auth import HTTPBasicAuth
 
@@ -49,6 +49,7 @@ log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 # bits, presumably for compatibility with other models.
 class LindyIPowerClassic8(PDUDriver):
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.port = settings.get("port", 80)
         self.username = settings.get("username")
@@ -83,7 +84,7 @@ class LindyIPowerClassic8(PDUDriver):
         if self.username and self.password:
             auth = HTTPBasicAuth(self.username, self.password)
 
-        response = requests.get(url, params=params, auth=auth)
+        response = requests.get(url, params=params, auth=auth, timeout=self.timeout)
         log.debug(
             "Response code for request to {}: {}".format(
                 self.hostname, response.status_code

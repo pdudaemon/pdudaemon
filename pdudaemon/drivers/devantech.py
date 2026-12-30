@@ -22,7 +22,7 @@
 #  MA 02110-1301, USA.
 
 import logging
-from pdudaemon.drivers.driver import PDUDriver
+from pdudaemon.drivers.driver import PDUDriver, REQUEST_TIMEOUT
 import socket
 import os
 log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
@@ -33,6 +33,7 @@ class DevantechBase(PDUDriver):
     port_count = 0
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
         self.ip = settings["ip"]
@@ -42,7 +43,7 @@ class DevantechBase(PDUDriver):
         super(DevantechBase, self).__init__()
 
     def connect(self):
-        self.connection = socket.create_connection((self.ip, self.port))
+        self.connection = socket.create_connection((self.ip, self.port), timeout=self.timeout)
         if self.password:
             log.debug("Attempting connection to %s:%s with provided password.", self.hostname, self.port)
             msg = b'\x79' + self.password.encode("utf-8")
@@ -164,6 +165,7 @@ class DevantechDSBase(PDUDriver):
     connection = None
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
         # the default hostname may vary. I.e. could be "ds378" for other modules.
@@ -172,7 +174,7 @@ class DevantechDSBase(PDUDriver):
         super().__init__()
 
     def connect(self):
-        self.connection = socket.create_connection((self.ip, self.port))
+        self.connection = socket.create_connection((self.ip, self.port), timeout=self.timeout)
 
     def port_interaction(self, command, port_number):
         self.connect()

@@ -24,6 +24,9 @@ from importlib import metadata
 
 log = logging.getLogger("pdud.drivers")
 
+# default seconds to wait for a network PDU to answer, the "timeout" PDU setting overrides it
+REQUEST_TIMEOUT = 30
+
 
 def get_named_entry_point(group, name):
     eps = metadata.entry_points()

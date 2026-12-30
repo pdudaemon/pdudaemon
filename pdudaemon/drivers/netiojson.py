@@ -22,7 +22,7 @@ import json
 import requests
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, UnknownCommandException
+from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, UnknownCommandException, REQUEST_TIMEOUT
 
 log = logging.getLogger('pdud.drivers.' + os.path.basename(__file__))
 
@@ -30,6 +30,7 @@ log = logging.getLogger('pdud.drivers.' + os.path.basename(__file__))
 class NetioJson(PDUDriver):
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
         self.ip = settings.get('ip', self.hostname)
@@ -59,7 +60,7 @@ class NetioJson(PDUDriver):
             raise UnknownCommandException(f'Unknown command: {command}')
 
     def _do_request(self, url, port_number, action):
-        response = requests.post(url, json=self._get_request_json(port_number, action))
+        response = requests.post(url, json=self._get_request_json(port_number, action), timeout=self.timeout)
 
         if not self._is_request_successful(response, port_number, action):
             raise FailedRequestException(f'Request failed. Received following response:\n{response.text}')

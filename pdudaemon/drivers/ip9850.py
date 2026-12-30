@@ -23,7 +23,7 @@
 #  MA 02110-1301, USA.
 
 import logging
-from pdudaemon.drivers.driver import PDUDriver, FailedRequestException
+from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, REQUEST_TIMEOUT
 import requests
 import os
 log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
@@ -33,6 +33,7 @@ class ip9850(PDUDriver):
     port_count = 4
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.username = settings.get("username")
         self.password = settings.get("password")
@@ -60,7 +61,7 @@ class ip9850(PDUDriver):
         }
         url = "http://{}/set.cmd".format(self.hostname)
         log.debug("HTTP GET: {}".format(url))
-        r = requests.get(url, params)
+        r = requests.get(url, params, timeout=self.timeout)
 
         r.raise_for_status()
         if r.text.find("401") != -1:
