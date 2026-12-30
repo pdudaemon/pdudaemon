@@ -23,7 +23,7 @@
 
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver, FailedRequestException
+from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, REQUEST_TIMEOUT
 import requests
 from requests.auth import HTTPDigestAuth
 
@@ -32,6 +32,7 @@ log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 
 class ESPHomeHTTP(PDUDriver):
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         """Communicate with custom devices flashed with ESPHome firmware, specifically
         Switch components (e.g. relays, GPIO).
         To use this driver, the `web_server` stanza must be defined in the ESPHome
@@ -63,7 +64,7 @@ class ESPHomeHTTP(PDUDriver):
         auth = None
         if self.username and self.password:
             auth = HTTPDigestAuth(self.username, self.password)
-        response = requests.post(url, auth=auth)
+        response = requests.post(url, auth=auth, timeout=self.timeout)
 
         log.debug(
             "Response code for request to {}: {}".format(

@@ -29,13 +29,14 @@
 
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver
+from pdudaemon.drivers.driver import PDUDriver, REQUEST_TIMEOUT
 import requests
 
 log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 
 class ShellyGen2(PDUDriver):
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
 
@@ -49,7 +50,8 @@ class ShellyGen2(PDUDriver):
                 "id": 1,
                 "method": method,
                 "params": params,
-            }
+            },
+            timeout=self.timeout,
         )
 
         r.raise_for_status()

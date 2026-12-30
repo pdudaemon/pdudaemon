@@ -26,13 +26,14 @@
 
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver
+from pdudaemon.drivers.driver import PDUDriver, REQUEST_TIMEOUT
 import requests
 
 log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 
 class Ubus(PDUDriver):
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
 
@@ -47,6 +48,7 @@ class Ubus(PDUDriver):
                 "method": "call",
                 "params": [ "00000000000000000000000000000000", path, method, message ],
             },
+            timeout=self.timeout,
         )
 
         r.raise_for_status()

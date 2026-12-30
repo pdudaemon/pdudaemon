@@ -22,7 +22,7 @@
 #  MA 02110-1301, USA.
 
 import logging
-from pdudaemon.drivers.driver import PDUDriver
+from pdudaemon.drivers.driver import PDUDriver, REQUEST_TIMEOUT
 import socket
 from array import array
 
@@ -34,6 +34,7 @@ class EgPMS(PDUDriver):
     port_count = 4
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
         self.ip = settings["ip"]
@@ -72,7 +73,7 @@ class EgPMS(PDUDriver):
             log.debug("on: %d (raw: %x)" % (s >> 4 == 1, s))
 
     def connect(self):
-        self.socket = socket.create_connection((self.ip, 5000))
+        self.socket = socket.create_connection((self.ip, 5000), timeout=self.timeout)
         self.socket.send(b'\x11')
         self.challenge = array('B', self.socket.recv(4))
 

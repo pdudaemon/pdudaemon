@@ -23,7 +23,7 @@
 
 import logging
 import os
-from pdudaemon.drivers.driver import PDUDriver, FailedRequestException
+from pdudaemon.drivers.driver import PDUDriver, FailedRequestException, REQUEST_TIMEOUT
 import requests
 
 log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
@@ -31,6 +31,7 @@ log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 
 class HomeAssistantHTTP(PDUDriver):
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         """Communicate with devices managed by a Home Assistant instance, specifically
         Switch types.
         To use this driver, a long-lived API key must be defined as `api_key` in
@@ -60,7 +61,7 @@ class HomeAssistantHTTP(PDUDriver):
         headers = { "Authorization": "Bearer {}".format(self.api_key) }
         body = { "entity_id": "switch.{}".format(ha_entity_id) }
 
-        response = requests.post(url, headers=headers, json=body)
+        response = requests.post(url, headers=headers, json=body, timeout=self.timeout)
 
         log.debug(
             "Response code for request to {}: {}".format(

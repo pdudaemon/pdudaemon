@@ -25,6 +25,7 @@
 
 import logging
 from pdudaemon.drivers.localbase import LocalBase
+from pdudaemon.drivers.driver import REQUEST_TIMEOUT
 import requests
 
 import os
@@ -34,6 +35,7 @@ log = logging.getLogger("pdud.drivers." + os.path.basename(__file__))
 class Sainsmart(LocalBase):
 
     def __init__(self, hostname, settings):
+        self.timeout = float(settings.get("timeout", REQUEST_TIMEOUT))
         self.hostname = hostname
         self.settings = settings
         self.ip = settings.get("ip", self.hostname)
@@ -63,4 +65,4 @@ class Sainsmart(LocalBase):
         if (val >= 0):
             url = self.url_base + "%02d" % val
             log.debug("HTTP GET at %s" % url)
-            requests.get(url)
+            requests.get(url, timeout=self.timeout)
