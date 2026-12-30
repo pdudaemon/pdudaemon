@@ -86,9 +86,13 @@ async def process_request(args, config, daemon):
             logger.error("Alias requested but not found")
             return False
         args.hostname = config["aliases"][args.alias]["hostname"]
-        args.port = config["aliases"][args.alias]["port"]
-    if not args.hostname or not args.port or not args.request:
-        logger.info("One of hostname,port,request was not set")
+        # an alias may leave out the port, for PDUs that only control one device
+        args.port = alias_settings.get("port")
+    elif not args.port:
+        logger.info("port was not set")
+        return False
+    if not args.hostname or not args.request:
+        logger.info("One of hostname,request was not set")
         return False
     if args.hostname not in config['pdus']:
         logger.info("PDU was not found in config")
